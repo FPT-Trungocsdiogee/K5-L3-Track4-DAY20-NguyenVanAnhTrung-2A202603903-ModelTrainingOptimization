@@ -1,4 +1,5 @@
 /data/
+/datasets/
 
 # Chỉ theo dõi tệp hồ sơ trong runs/. Ảnh lỗi được chọn lưu vào figures/.
 /runs/**/*
