@@ -108,15 +108,24 @@ Metric chính là mAP50-95, metric phụ là recall, đều đo trên val bằng
 
 **H1 (`imgsz=800`): kết quả ủng hộ.** Ở cả hai seed, mAP50-95 và recall đều tăng so với baseline cùng seed. Giải thích hợp với giả thuyết là vật nhỏ có thêm pixel. Tuy vậy tôi không đo riêng theo kích thước vật, nên chưa chứng minh được phần tăng đến từ vật nhỏ.
 
-<!--**Ảnh lỗi ở mục 3 khi dùng `img800`:** ______.-->
+**Ảnh lỗi ở mục 3 khi dùng `img800`: trong ba ảnh, chỉ một ảnh được cải thiện (lỗi 2).** Hình dưới ghép cùng một ô của lưới preview trên val, theo thứ tự `base_s0` | `img800_s0` | nhãn. Nguồn và phần chỉnh sửa ghi ngay dưới hình. Hình tạo bằng `pwsh tools/preview_img800.ps1`, chạy `evaluate.py --preview` trên bản sao checkpoint của `img800_s0`.
 
-<!-- Cần kiểm: chạy `evaluate.py --preview` cho `img800_s0` vào một bản sao hoặc tag riêng, rồi so ba ảnh lỗi (`runs/_val/img800_s0_val/` hiện trống).-->
+- **Lỗi 1 (`ultralytics-ppe-nov2026-190.jpg`): chưa cải thiện.** `img800_s0` vẫn không có box cho phần đầu bị cắt ở mép trên, dù nhãn có box này.
+- **Lỗi 2 (`source-6daa6a8b4e8186e0a15ad4dc6715f4d8.jpg`): có cải thiện.** `img800_s0` không còn báo `helmet` trên đống đồ trong lồng sắt và không còn báo `boots` trên người ở xa.
+
+![Lỗi 2: base_s0, img800_s0 và nhãn](figures/img800_error2.jpg)
+
+*Hình lỗi 2 (**ảnh duy nhất được cải thiện**). Ảnh gốc `source-6daa6a8b4e8186e0a15ad4dc6715f4d8.jpg`, bộ dữ liệu `construction-ppe` của Ultralytics, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Đã chỉnh sửa: cắt một ô từ lưới preview, đổi kích thước, ghép ba cột và thêm tên cột; box do model dự đoán hoặc lấy từ nhãn.*
+
+- **Lỗi 3 (`source-baa51c2ac69f7c70e92d77f740b0f120.jpg`): chưa cải thiện.** Trên lưới preview, `img800_s0` vẫn báo `no_helmet` dù ảnh không có nhãn này và không thấy box `boots` dù ảnh có nhãn; dự đoán `no_helmet` này có confidence thấp nên có thể đổi theo cách xử lý ảnh đầu vào.
+
+Đây chỉ là ba ảnh ở seed 0, được chọn vì `base_s0` mắc lỗi, nên không đại diện cho toàn bộ val.
 
 **H2 (`epochs=60`): kết quả ủng hộ ở một seed.** mAP50-95 tăng 0.0185 và recall tăng 0.0264. Val box loss giảm tiếp xuống 1.087 ở epoch 60 (baseline: 1.107 ở epoch 30), không quay đầu tăng. val mAP50-95 theo `results.csv` tăng chậm ở đoạn cuối (0.530 ở epoch 45, 0.535 ở epoch 60).
 
 **H3 (WSD): chưa đủ bằng chứng.** LR được giữ ở 0.002 rồi hạ trong 20% epoch cuối, còn 0.00019 ở epoch 30. Phần tăng 0.0033 mAP50-95 chỉ đo ở một seed và cùng cỡ với chênh lệch giữa hai seed của baseline (0.0020). Vì vậy tôi không kết luận lịch linear giảm LR quá sớm.
 
-**Run không nằm trong bảng.** `smoke` (coco8, 3 epoch, 0.49 phút) chỉ để thử pipeline. `ep60_s1` dừng sau 10/60 epoch, không có `eval_val.json`, nên không dùng để so sánh. Lý do dừng: Tốn rất nhiều thời gian học và compute units giới hạn của Colab nên dừng lại sau 37 phút thực thi.
+**Run không nằm trong bảng.** `smoke` (coco8, 3 epoch, 0.49 phút) chỉ để thử pipeline. `ep60_s1` dừng sau 10/60 epoch, không có `eval_val.json`, nên không dùng để so sánh. Lý do dừng: ô `train_and_eval(BEST, 1)` với `BEST = "ep60"` chạy khoảng 37 phút thì Colab hết điểm điện toán (compute units). `results.csv` ghi khoảng 155 giây train cho 10 epoch; mốc 37 phút là thời gian chạy cả ô, không có trong log.
 
 **Chi phí.** Sáu run trong bảng tốn tổng cộng khoảng 59.4 phút GPU T4 (thời gian train ghi trong `run.json`).
 
@@ -164,9 +173,8 @@ Ngưỡng được chọn trên val của `img800_s0` bằng quy tắc F1 lớn 
 
 So với 0.25, ngưỡng 0.40 tăng precision khoảng 0.078 nhưng giảm recall khoảng 0.034, còn F1 chỉ tăng khoảng 0.012. Điều này ngược với nhu cầu ở mục 1, nơi bỏ sót đắt hơn báo nhầm, nên quy tắc F1 chưa phải lựa chọn tốt nhất cho người dùng này. Ngưỡng 0.17 trong bảng được đọc thêm từ đường cong val, không dùng cho lần đo test.
 
-**Ngưỡng tôi khuyên đội an toàn dùng:** 0.25, vì nếu lên 0.40, recall giảm và đi ngược với nhu cầu đã nói ở trên.
+**Ngưỡng tôi khuyên đội an toàn dùng:** 0.25. So với 0.40, recall trên val cao hơn khoảng 0.034, phù hợp với nhu cầu ở mục 1. So với 0.17, precision cao hơn khoảng 0.069, đổi lại recall thấp hơn khoảng 0.027. Ngưỡng 0.25 chưa được đo trên test.
 
-<!-- Cần kiểm: chọn ngưỡng theo mức recall bạn chấp nhận được. Recall riêng của `no_helmet` và các lớp `no_*` chưa có trong log. Không đổi ngưỡng dựa trên kết quả test.-->
 
 ## 7. Test (một lần)
 
@@ -190,7 +198,7 @@ Test không thấp hơn val về mAP50-95 và recall, và các chênh lệch đ�
 - **Chưa đo:** metric theo từng lớp hoặc theo kích thước vật trong REPORT này, và ms/ảnh ở imgsz 800.
 - **Nhãn:** một số dự đoán bị tính là báo nhầm có thể do nhãn thiếu (mục 3, lỗi 2).
 
-**Nếu có thêm 20 giờ GPU hoặc 500 ảnh có nhãn, việc tôi làm trước:** Thêm seed cho `img800` và `ep60`
+**Nếu có thêm 20 giờ GPU hoặc 500 ảnh có nhãn, việc tôi làm trước:** thêm seed cho `img800` và `ep60`, vì chênh lệch 0.0054 mAP50-95 ở seed 0 chưa đủ để nói cấu hình nào tốt hơn.
 
 
 
@@ -228,5 +236,10 @@ python tools/compare.py --a "runs/base_s*" --b "runs/img800_s*" --metric recall
 # ngưỡng trên val, rồi test một lần
 python tools/calibrate.py runs/img800_s0
 python tools/evaluate.py runs/img800_s0 --data $DATA --split test --final --reuse
+
+# hình so sánh ảnh lỗi ở mục 4 (cần PowerShell 7, weights của img800_s0 và ảnh preview của base_s0)
+pwsh tools/preview_img800.ps1
+cp runs/_val/img800_s0_preview_val/compare_error2.jpg figures/img800_error2.jpg
+
 python verify.py
 ```
